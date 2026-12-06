@@ -1,0 +1,113 @@
+<div class="wrapper">
+  <app-page-header
+    [nombre]="name_user"
+    [rol]="rol">
+  </app-page-header>
+
+  <div class="container">
+    <div class="row mt-3 mb-5 text-center">
+      <div class="col-12">
+        <div class="alert alert-primary" role="alert">
+          <span class="title-table">
+            Lista de administradores registrados
+          </span>
+        </div>
+      </div>
+    </div>
+
+    @if (cargando) {
+      <div class="alert alert-info" role="status">
+        Cargando administradores...
+      </div>
+    } @else if (administradores.length > 0) {
+      <div class="table-responsive">
+        <table
+          class="table table-striped table-hover table-bordered align-middle">
+
+          <caption>
+            Administradores registrados:
+            {{ administradores.length }}
+          </caption>
+
+          <thead class="table-primary">
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Clave Admin</th>
+              <th scope="col">Nombre completo</th>
+              <th scope="col">Correo electrónico</th>
+              <th scope="col">Teléfono</th>
+              <th scope="col">RFC</th>
+              <th scope="col">Edad</th>
+              <th scope="col">Ocupación</th>
+              <th scope="col" class="text-center">Editar</th>
+              <th scope="col" class="text-center">Eliminar</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (admin of administradores; track admin.id) {
+              <tr>
+                <th scope="row">
+                  {{ admin.id }}
+                </th>
+
+                <td>
+                  {{ admin.clave_admin }}
+                </td>
+
+                <td>
+                  {{ admin.user.first_name }}
+                  {{ admin.user.last_name }}
+                </td>
+
+                <td>
+                  {{ admin.user.email }}
+                </td>
+
+                <td>
+                  {{ admin.telefono }}
+                </td>
+
+                <td>
+                  {{ admin.rfc }}
+                </td>
+
+                <td>
+                  {{ admin.edad }}
+                </td>
+
+                <td>
+                  {{ admin.ocupacion }}
+                </td>
+
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    aria-label="Editar administrador"
+                    (click)="goEditar(admin.id)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                </td>
+
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    aria-label="Eliminar administrador"
+                    (click)="delete(admin.id)">
+                    <i class="bi bi-trash3-fill"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="alert alert-warning" role="alert">
+        No hay administradores registrados.
+      </div>
+    }
+  </div>
+</div>

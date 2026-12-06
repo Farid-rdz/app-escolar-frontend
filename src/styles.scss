@@ -217,3 +217,13 @@ p, span, label, input, button {
     opacity: 0.9;
   }
 }
+
+/* Iconos locales: no dependen de la descarga de Google Fonts. */
+.mat-icon {
+  font-family: 'Material Symbols Outlined' !important;
+  font-weight: 400;
+  font-style: normal;
+  font-feature-settings: 'liga';
+  letter-spacing: normal;
+  text-transform: none;
+}

@@ -4,10 +4,10 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "node scripts/configurar-api.mjs && ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:sistema-escolar-frontend": "node dist/sistema-escolar-frontend/server/server.mjs"
+    "test:ci": "ng test --watch=false --browsers=ChromeHeadlessCI"
   },
   "prettier": {
     "printWidth": 100,
@@ -24,32 +24,29 @@
   "private": true,
   "dependencies": {
     "@angular/cdk": "^20.2.14",
-    "@angular/common": "^20.3.0",
-    "@angular/compiler": "^20.3.0",
-    "@angular/core": "^20.3.0",
-    "@angular/forms": "^20.3.0",
+    "@angular/common": "20.3.34",
+    "@angular/compiler": "20.3.34",
+    "@angular/core": "20.3.34",
+    "@angular/forms": "20.3.34",
     "@angular/material": "^20.2.14",
-    "@angular/platform-browser": "^20.3.0",
-    "@angular/platform-server": "^20.3.0",
-    "@angular/router": "^20.3.0",
-    "@angular/ssr": "^20.3.14",
-    "@popperjs/core": "^2.11.8",
+    "@angular/platform-browser": "20.3.34",
+    "@angular/router": "20.3.34",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.2",
-    "express": "^5.1.0",
-    "jquery": "^4.0.0",
     "material-symbols": "^0.47.5",
     "ngx-cookie-service": "^20.1.0",
     "ngx-mask": "^20.0.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "zone.js": "~0.15.0"
+    "zone.js": "~0.15.0",
+    "ng2-charts": "9.0.0",
+    "chart.js": "4.6.2",
+    "chartjs-plugin-datalabels": "2.2.0"
   },
   "devDependencies": {
     "@angular/build": "^20.3.14",
     "@angular/cli": "^20.3.14",
-    "@angular/compiler-cli": "^20.3.0",
-    "@types/express": "^5.0.1",
+    "@angular/compiler-cli": "20.3.34",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^20.17.19",
     "jasmine-core": "~5.9.0",
@@ -59,5 +56,8 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.9.2"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25"
   }
 }

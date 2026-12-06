@@ -1,3 +1,6 @@
+import { Observable } from 'rxjs';
+import { MaestroApi } from '../interfaces/usuarios.interfaces';
+import { environment } from '../../environments/environment';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from './auth-service';
@@ -129,4 +132,37 @@ export class MaestrosService {
 
     return error;
   }
+  // HttpClient envía JSON; el formulario se suscribe para ejecutar la petición.
+  public registrarMaestro(data: DatosMaestro) {
+    return this.http.post<{id: number; user_id: number; message: string}>(
+      `${environment.url_api}/api/maestros/`, data
+    );
+  }
+  public obtenerListaMaestros(): Observable<MaestroApi[]> {
+    return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`);
+  }
+  // Obtener un maestro para llenar el formulario de edición.
+public obtenerMaestro(id: number) {
+  return this.http.get<MaestroApi>(
+    `${environment.url_api}/api/maestros/${id}/`
+  );
+}
+
+// Actualizar los datos del maestro.
+public actualizarMaestro(
+  id: number,
+  data: DatosMaestro
+) {
+  return this.http.put<MaestroApi>(
+    `${environment.url_api}/api/maestros/${id}/`,
+    data
+  );
+}
+
+// Eliminar la cuenta y el perfil del maestro.
+public eliminarMaestro(id: number) {
+  return this.http.delete<void>(
+    `${environment.url_api}/api/maestros/${id}/`
+  );
+}
 }

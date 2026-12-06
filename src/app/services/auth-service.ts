@@ -1,10 +1,12 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { CookieService } from 'ngx-cookie-service';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 import { environment } from '../../environments/environment';
+import { catchError, Observable, of, tap, timeout } from 'rxjs';
+import { ErroresFormulario, RespuestaLogin } from '../interfaces/usuarios.interfaces';
 
 //Estas son variables para las cookies
 const session_cookie_name = 'sistema-escolar-token';
@@ -24,14 +26,46 @@ export class AuthService {
   private validatorService = inject(ValidatorService);
   private errorService =  inject(ErrorsService);
 
-  // Funciones para manejar las cookies de sesión y autenticación del usuario
+  //Función para validar el usuario y la contraseña, y si son correctos, guardar los datos del usuario en cookies y redirigir a la página principal
+  public validarLogin(username: string, password: string): ErroresFormulario {
+     const data = {
+       "username": username,
+       "password": password
+     };
+     const error: ErroresFormulario = {};
 
-  // Esta funcion es para verificar si el usuario está autenticado
-  public retrieveSignedUser(){
-    const token = this.getSessionToken();
-    const headers = new HttpHeaders({'Authorization': 'Bearer '+token});
-    return this.http.get<any>(`${environment.url_api}/me/`, { headers });
+     if(!this.validatorService.required(data["username"])){
+       error["username"] = this.errorService.required;
+     }else if(!this.validatorService.max(data["username"], 40)){
+       error["username"] = this.errorService.max(40);
+     }else if (!this.validatorService.email(data['username'])) {
+       error['username'] = this.errorService.email;
+     }
+
+     if(!this.validatorService.required(data["password"])){
+       error["password"] = this.errorService.required;
+     }
+
+     return error;
+
   }
+
+  //Definir la función para enviar la solicitud de login al servidor y manejar la respuesta
+  public login(username: string, password: string): Observable<RespuestaLogin> {
+    const data = {
+      "username": username,
+      "password": password
+    };
+
+    return this.http.post<RespuestaLogin>(`${environment.url_api}/login/`, data);
+  }
+
+  //Cerrar sesión
+  public logout(): Observable<unknown> {
+    return this.http.get(`${environment.url_api}/logout/`);
+  }
+
+  // Funciones para manejar las cookies de sesión y autenticación del usuario
 
   // Esta funcion es para obtener el valor de una cookie por su clave
   public getCookieValue(key:string){
@@ -40,8 +74,8 @@ export class AuthService {
 
   // Funcion para guardar el valor de una cookie con su clave y valor, y establecer las opciones de seguridad según el protocolo (HTTP o HTTPS)
   public saveCookieValue(key:string, value:string){
-    const secure = environment.url_api.indexOf("https")!==-1;
-    this.cookieService.set(key, value, undefined, undefined, undefined, secure, secure?"None":"Lax");
+    const secure = location.protocol === 'https:';
+    this.cookieService.set(key, value, undefined, '/', undefined, secure, 'Lax');
   }
 
   // Funcion para obtener el token de sesión del usuario desde la cookie correspondiente
@@ -51,24 +85,26 @@ export class AuthService {
 
   // Función para guardar los datos del usuario en cookies, incluyendo su id, email, nombre completo, token de sesión y rol.
   // Se verifica si la respuesta del servidor es plana o anidada en 'user' y se establecen las opciones de seguridad según el protocolo (HTTP o HTTPS).
-  public saveUserData(user_data: any) {
-    const secure = environment.url_api.indexOf("https") !== -1;
+  public saveUserData(user_data: RespuestaLogin) {
+    const secure = location.protocol === 'https:';
     // Soporta respuesta plana o anidada en 'user'
-    const id = user_data.id || user_data.user?.id;
-    const email = user_data.email || user_data.user?.email;
+    const id = String(user_data.id ?? user_data.user?.id ?? '');
+    const email = user_data.email || user_data.user?.email || '';
     const first_name = user_data.first_name || user_data.user?.first_name || '';
     const last_name = user_data.last_name || user_data.user?.last_name || '';
     const name = (first_name + " " + last_name).trim();
-    this.cookieService.set(user_id_cookie_name, id, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
-    this.cookieService.set(user_email_cookie_name, email, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
-    this.cookieService.set(user_complete_name_cookie_name, name, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
-    this.cookieService.set(session_cookie_name, user_data.token, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
-    this.cookieService.set(role_name_cookie_name, user_data.rol, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
+    this.cookieService.set(user_id_cookie_name, id, undefined, '/', undefined, secure, 'Lax');
+    this.cookieService.set(user_email_cookie_name, email, undefined, '/', undefined, secure, 'Lax');
+    this.cookieService.set(user_complete_name_cookie_name, name, undefined, '/', undefined, secure, 'Lax');
+    this.cookieService.set(session_cookie_name, user_data.token, undefined, '/', undefined, secure, 'Lax');
+    this.cookieService.set(role_name_cookie_name, user_data.rol, undefined, '/', undefined, secure, 'Lax');
   }
 
   // Función para eliminar todas las cookies del usuario
   public destroyUser(){
-    this.cookieService.deleteAll();
+    for (const key of [session_cookie_name, user_email_cookie_name, user_id_cookie_name, user_complete_name_cookie_name, role_name_cookie_name]) {
+      this.cookieService.delete(key, '/');
+    }
   }
 
   // Función para obtener el email del usuario
@@ -89,5 +125,61 @@ export class AuthService {
   // Funcion para obtener el rol del usuario
   public getUserRole(){
     return this.cookieService.get(role_name_cookie_name);
+  }
+
+  // ---- Role helpers (fuente única de verdad para toda la app) ----
+
+  isAdmin(): boolean {
+    return this.getUserRole() === 'administrador';
+  }
+
+  isTeacher(): boolean {
+    return this.getUserRole() === 'maestro';
+  }
+
+  isStudent(): boolean {
+    return this.getUserRole() === 'alumno';
+  }
+
+  canSeeAdminItems(): boolean {
+    return this.isAdmin();
+  }
+
+  canSeeTeacherItems(): boolean {
+    return this.isAdmin() || this.isTeacher();
+  }
+
+  canSeeStudentItems(): boolean {
+    return this.isAdmin() || this.isTeacher() || this.isStudent();
+  }
+
+  canSeeHomeItem(): boolean {
+    return this.isAdmin() || this.isTeacher() || this.isStudent();
+  }
+
+  canSeeRegisterItem(): boolean {
+    return this.isAdmin() || this.isTeacher();
+  }
+
+  canRegisterAdmin(): boolean { return this.isAdmin() || (!environment.production && !this.getUserRole()); }
+
+  canSeeGraphsItem(): boolean { return this.isAdmin() || this.isTeacher(); }
+
+  public verificarSesionInicial(): Observable<unknown> {
+    const token = this.getSessionToken();
+    if (!token?.trim()) return of(null);
+    // Limitar la espera; una caída de red no destruye la sesión.
+    return this.http.get<RespuestaLogin>(`${environment.url_api}/verificar-sesion/`).pipe(
+      timeout(70000),
+      tap(user => this.saveUserData({ ...user, token })),
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401 || error.status === 403) this.destroyUser();
+        return of(null);
+      }),
+    );
+  }
+
+  public retrieveSignedUser(): Observable<unknown> {
+    return this.http.get(`${environment.url_api}/me/`);
   }
 }

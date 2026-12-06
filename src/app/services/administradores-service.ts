@@ -1,3 +1,6 @@
+import { Observable } from 'rxjs';
+import { AdministradorApi } from '../interfaces/usuarios.interfaces';
+import { environment } from '../../environments/environment';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from './auth-service';
@@ -21,6 +24,7 @@ export class AdministradoresService {
     return token
       ? new HttpHeaders({ 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` })
       : new HttpHeaders({ 'Content-Type': 'application/json' });
+
   }
 
   //Método para definir el esquema de validación para los datos del administrador
@@ -75,7 +79,7 @@ export class AdministradoresService {
         error["confirmar_password"] = this.errorService.required;
       }
     }
-    
+
     //Validación de que las contraseñas coincidan
     if (data.password && data.confirmar_password && data.password !== data.confirmar_password) {
       error['confirmar_password'] = 'Las contraseñas no coinciden';
@@ -108,4 +112,37 @@ export class AdministradoresService {
     //Return JSON con los errores encontrados, si no hay errores el JSON estará vacío
     return error;
   }
+  // HttpClient envía JSON; el formulario se suscribe para ejecutar la petición.
+  public registrarAdmin(data: DatosAdministrador) {
+    return this.http.post<{id: number; user_id: number; message: string}>(
+      `${environment.url_api}/api/administradores/`, data
+    );
+  }
+  public obtenerListaAdmins(): Observable<AdministradorApi[]> {
+    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`);
+  }
+  // Obtener un administrador para llenar el formulario de edición.
+public obtenerAdministrador(id: number) {
+  return this.http.get<AdministradorApi>(
+    `${environment.url_api}/api/administradores/${id}/`
+  );
+}
+
+// Actualizar los datos del administrador.
+public actualizarAdministrador(
+  id: number,
+  data: DatosAdministrador
+) {
+  return this.http.put<AdministradorApi>(
+    `${environment.url_api}/api/administradores/${id}/`,
+    data
+  );
+}
+
+// Desactivar la cuenta conservando su registro.
+public eliminarAdministrador(id: number) {
+  return this.http.delete<void>(
+    `${environment.url_api}/api/administradores/${id}/`
+  );
+}
 }

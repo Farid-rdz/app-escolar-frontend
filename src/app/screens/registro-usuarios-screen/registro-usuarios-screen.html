@@ -32,7 +32,7 @@
             [disabled]="editar"
           >
             <!-- Opción de rol: Administrador -->
-            @if (!authService.getUserRole() || authService.getUserRole() === 'administrador') {
+            @if (authService.canRegisterAdmin()) {
               <mat-radio-button class="role-pill" value="administrador">
                 <mat-icon class="me-1" fontIcon="admin_panel_settings"></mat-icon>
                 <span class="text-radio">Administrador</span>
